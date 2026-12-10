@@ -35,12 +35,14 @@ $ npm install
 ## Local admin authentication
 
 1. Make sure `.env` contains the PostgreSQL credentials, a random `JWT_SECRET`
-   of at least 32 bytes, and a separate random `ADMIN_REGISTRATION_KEY`.
+   of at least 32 bytes, and a random `ADMIN_BOOTSTRAP_KEY` of at least 32
+   bytes. Keep the bootstrap key private and do not commit it.
    `.env.example` is a template; do not overwrite an existing `.env` blindly.
    Keep `.env` private; it is ignored by Git.
 2. Set `DB_DATABASE` to a development or test database before applying schema
    changes. Migrations are not run automatically.
-3. Apply the admin table migration only after confirming the selected database:
+3. Apply the user, role, and profile migration only after confirming the
+   selected database:
 
    ```bash
    npm run migration:run
@@ -51,21 +53,35 @@ $ npm install
    start Next.js with `npm run dev`.
 
 The admin API provides `POST /auth/register`, `POST /auth/login`,
-`GET /auth/me`, and `POST /auth/logout`. Registration requires the invite key;
-login uses an HttpOnly cookie. The dashboard's activity figures remain sample
+`GET /auth/me`, and `POST /auth/logout`. `GET /auth/registration-roles`
+provides role choices from the `roles` table for the registration dropdown.
+Registration allows only the `admin` and `guru` roles. The first admin can be
+activated with `ADMIN_BOOTSTRAP_KEY`; the key is required only while there is
+no active admin. Further admin registrations and all guru registrations are
+saved as `pending` for approval from the admin dashboard. The bootstrap check
+is serialized to prevent two simultaneous first-admin registrations. The
+admin login remains restricted to active accounts with the `admin` role.
+Login uses an HttpOnly cookie. The dashboard's activity figures remain sample
 data until their own API endpoints are implemented.
 
 ## User, profile, and role API
 
 The JWT-protected CRUD endpoints are `/users`, `/user-profiles`, and `/roles`.
-Create a role before creating a user; user creation requires its `roleId`.
+The migration seeds the `admin` and `guru` roles. User creation requires its
+`roleId`.
 Deleting a user cascades to its profiles, while a role assigned to a user
 cannot be deleted.
 
 The `1720000000000-CreateUserResources` migration creates these tables for a
 database that does not already contain them. If the selected database already
 has any of these tables, inspect its schema and data before applying this
-migration; it is not an automatic schema repair.
+migration; it is not an automatic schema repair. The
+`1730000000000-SeedRegistrationRoles` migration safely adds the `admin` and
+`guru` registration roles to an existing roles table. The
+`1740000000000-AllowPendingAccountStatus` migration updates the existing user
+status constraint to allow registrations to be saved as `pending`.
+`1750000000000-EnsureRegistrationRoles` rechecks the role seed for databases
+where an earlier seed migration was already recorded.
 
 ## Compile and run the project
 

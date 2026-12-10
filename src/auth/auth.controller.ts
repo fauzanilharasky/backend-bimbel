@@ -9,7 +9,12 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import { AuthService, type AuthenticatedAdmin } from './auth.service';
+import {
+  AuthService,
+  type AuthenticatedAdmin,
+  type RegisteredAccount,
+  type RegistrationRole,
+} from './auth.service';
 import { AUTH_COOKIE_MAX_AGE, AUTH_COOKIE_NAME } from './auth.constants';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { LoginDto } from './dto/login.dto';
@@ -27,8 +32,13 @@ export class AuthController {
   ) {}
 
   @Post('register')
-  register(@Body() input: RegisterDto): Promise<AuthenticatedAdmin> {
+  register(@Body() input: RegisterDto): Promise<RegisteredAccount> {
     return this.authService.register(input);
+  }
+
+  @Get('registration-roles')
+  registrationRoles(): Promise<RegistrationRole[]> {
+    return this.authService.getRegistrationRoles();
   }
 
   @Post('login')

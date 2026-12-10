@@ -8,10 +8,27 @@ import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateMyProfileDto } from './dto/update-my-profile.dto';
 import { Profile } from './profiles.entity';
 
+export interface MyProfileResponse {
+  id: number;
+  fullName: string;
+  email: string;
+  phone: string;
+  roleName: string;
+  profile: {
+    id: number | null;
+    profilePhoto: string | null;
+    gender: string | null;
+    dateOfBirth: string | null;
+    address: string | null;
+    bio: string | null;
+  };
+}
+
 export interface ProfileResponse {
-  id: string;
+  id: number;
   userId: number;
   profilePhoto: string | null;
   gender: string | null;
@@ -39,8 +56,58 @@ export class UserProfilesService {
     return profiles.map((profile) => this.toResponse(profile));
   }
 
-  async findOne(id: string): Promise<ProfileResponse> {
+  async findOne(id: number): Promise<ProfileResponse> {
     return this.toResponse(await this.findEntity(id));
+  }
+
+  async findMine(userId: number): Promise<MyProfileResponse> {
+    const user = await this.users.findOne({
+      where: { id: userId },
+      relations: { role: true, profiles: true },
+    });
+    if (!user) throw new NotFoundException('Akun tidak ditemukan.');
+
+    return this.toMyProfileResponse(user, user.profiles?.[0] ?? null);
+  }
+
+  async updateMine(
+    userId: number,
+    input: UpdateMyProfileDto,
+  ): Promise<MyProfileResponse> {
+    const user = await this.users.findOne({
+      where: { id: userId },
+      relations: { role: true, profiles: true },
+    });
+    if (!user) throw new NotFoundException('Akun tidak ditemukan.');
+
+    if (input.fullName !== undefined) user.full_name = input.fullName;
+    if (input.phone !== undefined) user.phone = input.phone || null;
+
+    let profile = user.profiles?.[0];
+    if (!profile) {
+      profile = this.profiles.create({
+        user,
+        profile_photo: null,
+        gender: null,
+        date_of_birth: null,
+        address: null,
+        bio: null,
+      });
+    }
+
+    if (input.profilePhoto !== undefined) {
+      profile.profile_photo = input.profilePhoto;
+    }
+    if (input.gender !== undefined) profile.gender = input.gender;
+    if (input.dateOfBirth !== undefined) {
+      profile.date_of_birth = input.dateOfBirth;
+    }
+    if (input.address !== undefined) profile.address = input.address;
+    if (input.bio !== undefined) profile.bio = input.bio;
+
+    await this.users.save(user);
+    profile = await this.profiles.save(profile);
+    return this.toMyProfileResponse(user, profile);
   }
 
   async create(input: CreateProfileDto): Promise<ProfileResponse> {
@@ -61,7 +128,7 @@ export class UserProfilesService {
     return this.toResponse(await this.profiles.save(profile));
   }
 
-  async update(id: string, input: UpdateProfileDto): Promise<ProfileResponse> {
+  async update(id: number, input: UpdateProfileDto): Promise<ProfileResponse> {
     const profile = await this.findEntity(id);
 
     if (input.userId !== undefined) {
@@ -84,14 +151,14 @@ export class UserProfilesService {
     return this.toResponse(await this.profiles.save(profile));
   }
 
-  async remove(id: string): Promise<{ deleted: true }> {
+  async remove(id: number): Promise<{ deleted: true }> {
     const profile = await this.findEntity(id);
     await this.profiles.remove(profile);
     return { deleted: true };
   }
 
-  private async findEntity(id: string): Promise<Profile> {
-    if (!/^[1-9]\d*$/.test(id)) {
+  private async findEntity(id: number): Promise<Profile> {
+    if (!Number.isSafeInteger(id) || id < 1) {
       throw new BadRequestException('ID profil tidak valid.');
     }
 
@@ -114,6 +181,27 @@ export class UserProfilesService {
       bio: profile.bio,
       createdAt: profile.created_at,
       updatedAt: profile.updated_at,
+    };
+  }
+
+  private toMyProfileResponse(
+    user: User,
+    profile: Profile | null,
+  ): MyProfileResponse {
+    return {
+      id: user.id,
+      fullName: user.full_name ?? '',
+      email: user.email ?? '',
+      phone: user.phone ?? '',
+      roleName: user.role.role_name,
+      profile: {
+        id: profile?.id ?? null,
+        profilePhoto: profile?.profile_photo ?? null,
+        gender: profile?.gender ?? null,
+        dateOfBirth: profile?.date_of_birth ?? null,
+        address: profile?.address ?? null,
+        bio: profile?.bio ?? null,
+      },
     };
   }
 }

@@ -17,10 +17,11 @@ export interface UserResponse {
   id: number;
   fullName: string | null;
   email: string | null;
+  phone: string | null;
   accountStatus: string | null;
   role: { id: number; roleName: string };
   profiles: Array<{
-    id: string;
+    id: number;
     profilePhoto: string | null;
     gender: string | null;
     dateOfBirth: string | null;
@@ -44,6 +45,40 @@ export class UsersService {
     return users.map((user) => this.toResponse(user));
   }
 
+  async findPending(): Promise<UserResponse[]> {
+    const users = await this.users.find({
+      where: { account_status: 'pending' },
+      relations: { role: true, profiles: true },
+      order: { id: 'ASC' },
+    });
+    return users
+      .filter((user) =>
+        ['admin', 'guru'].includes(user.role.role_name.toLowerCase()),
+      )
+      .map((user) => this.toResponse(user));
+  }
+
+  async approvePending(id: number): Promise<UserResponse> {
+    const user = await this.findEntity(id);
+    if (user.account_status !== 'pending') {
+      throw new ConflictException('Akun ini tidak sedang menunggu persetujuan.');
+    }
+
+    if (!['admin', 'guru'].includes(user.role.role_name.toLowerCase())) {
+      throw new ConflictException('Role akun ini tidak dapat disetujui.');
+    }
+
+    const result = await this.users.update(
+      { id, account_status: 'pending' },
+      { account_status: 'active' },
+    );
+    if (!result.affected) {
+      throw new ConflictException('Status akun telah berubah. Muat ulang daftar.');
+    }
+
+    return this.toResponse(await this.findEntity(id));
+  }
+
   async findOne(id: number): Promise<UserResponse> {
     return this.toResponse(await this.findEntity(id));
   }
@@ -56,6 +91,7 @@ export class UsersService {
     const user = this.users.create({
       full_name: input.fullName.trim(),
       email: input.email.trim().toLowerCase(),
+      phone: input.phone?.trim() || null,
       password: await bcrypt.hash(input.password, 12),
       account_status: input.accountStatus?.trim() || 'active',
       role,
@@ -78,6 +114,7 @@ export class UsersService {
 
     if (input.fullName !== undefined) user.full_name = input.fullName.trim();
     if (input.email !== undefined) user.email = input.email.trim().toLowerCase();
+    if (input.phone !== undefined) user.phone = input.phone?.trim() || null;
     if (input.accountStatus !== undefined) {
       user.account_status = input.accountStatus?.trim() || null;
     }
@@ -131,6 +168,7 @@ export class UsersService {
       id: user.id,
       fullName: user.full_name,
       email: user.email,
+      phone: user.phone,
       accountStatus: user.account_status,
       role: { id: user.role.id, roleName: user.role.role_name },
       profiles: (user.profiles ?? []).map((profile: Profile) => ({

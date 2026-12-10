@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import { DataSource } from 'typeorm';
-import { AdminUser } from './auth/entities/admin-user.entity';
 import { Profile } from './user_profiles/profiles.entity';
 import { Role } from './roles/roles.entity';
 import { User } from './users/users.entity';
@@ -26,7 +25,7 @@ export default new DataSource({
   username: requiredEnvironmentValue('DB_USERNAME'),
   password: requiredEnvironmentValue('DB_PASSWORD'),
   database: requiredEnvironmentValue('DB_DATABASE'),
-  entities: [AdminUser, User, Profile, Role],
+  entities: [User, Profile, Role],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,
 });

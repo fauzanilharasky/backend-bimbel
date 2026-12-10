@@ -12,7 +12,7 @@ import { User } from '../users/users.entity';
 @Entity({ name: 'user_profiles' })
 export class Profile {
   @PrimaryGeneratedColumn({ type: 'bigint' })
-  id!: string;
+  id!: number;
 
   @Column({ type: 'text', name: 'profile_photo', nullable: true })
   profile_photo!: string | null;

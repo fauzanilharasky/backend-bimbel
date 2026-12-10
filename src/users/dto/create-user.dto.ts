@@ -4,6 +4,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   Min,
   MinLength,
@@ -20,6 +21,11 @@ export class CreateUserDto {
   @MaxLength(254)
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   email!: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^(?=(?:\D*\d){8,})[0-9+()\s-]{8,32}$/)
+  phone?: string;
 
   @IsString()
   @MinLength(8)

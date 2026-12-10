@@ -4,17 +4,18 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { AdminUser } from './entities/admin-user.entity';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { getJwtSecret } from './jwt-secret';
 import { JwtStrategy } from './jwt.strategy';
+import { Role } from '../roles/roles.entity';
+import { User } from '../users/users.entity';
 
 @Module({
   imports: [
     ConfigModule,
     PassportModule,
-    TypeOrmModule.forFeature([AdminUser]),
+    TypeOrmModule.forFeature([User, Role]),
 
     JwtModule.registerAsync({
       imports: [ConfigModule],

@@ -16,10 +16,16 @@ export class CreateUserResources1720000000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
+      INSERT INTO "roles" ("role_name", "description")
+      VALUES ('admin', 'Administrator'), ('guru', 'Pengajar')
+    `);
+
+    await queryRunner.query(`
       CREATE TABLE "users" (
         "id" SERIAL NOT NULL,
         "full_name" character varying(150),
         "email" character varying(254),
+        "phone" character varying(32),
         "password" character varying(255),
         "account_status" character varying(30),
         "role_id" integer NOT NULL,
